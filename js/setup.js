@@ -1,0 +1,130 @@
+import { debouncedSave, addPrize, removePrize } from './state.js';
+import { exportStateJson, importStateJson, downloadTextFile } from './io.js';
+import { fileToCompressedDataUrl, isTooLarge } from './wallpaper.js';
+import { openImportWizard } from './wizard-ui.js';
+
+export function initSetupView(state, { onStartLive }) {
+  const $ = id => document.getElementById(id);
+
+  function renderEntries() {
+    const q = ($('entries-search').value || '').trim().toLowerCase();
+    const list = $('entries-list');
+    const filtered = state.entries.filter(e => !q || e.name.toLowerCase().includes(q));
+    list.innerHTML = filtered.map(e => {
+      const badge = e.drawnFor ? '★ drawn' : e.eligible ? '✓ eligible' : '✗ not checked in';
+      const badgeClass = e.drawnFor ? 'badge-drawn' : e.eligible ? 'badge-eligible' : 'badge-ineligible';
+      const extra = (state.importMeta?.displayCols ?? [])
+        .map(c => e.fields?.[c]).filter(Boolean).join(' · ');
+      return `<div class="entry-row"><span class="nm">${escapeHtml(e.name)}</span>
+        ${extra ? `<span class="extra">${escapeHtml(extra)}</span>` : ''}
+        <span class="badge ${badgeClass}">${badge}</span></div>`;
+    }).join('');
+    const total = state.entries.length;
+    const elig = state.entries.filter(e => e.eligible).length;
+    $('import-summary').textContent = total
+      ? `${elig} eligible / ${total} total${state.importMeta?.sheetName ? ` — sheet "${state.importMeta.sheetName}"` : ''}`
+      : '';
+    refreshStartEnabled();
+  }
+
+  function renderPrizes() {
+    const list = $('prize-list');
+    list.innerHTML = state.prizes.map(p => `
+      <div class="prize-row" data-pid="${p.id}">
+        <input class="p-name" type="text" value="${escapeAttr(p.name)}" placeholder="Prize name" />
+        <input class="p-qty" type="number" min="1" value="${p.quantity}" />
+        <button class="p-del" title="Remove">✕</button>
+      </div>
+    `).join('');
+    list.querySelectorAll('.prize-row').forEach(row => {
+      const pid = row.dataset.pid;
+      row.querySelector('.p-name').oninput = e => {
+        const pr = state.prizes.find(x => x.id === pid);
+        if (pr) { pr.name = e.target.value; debouncedSave(state); refreshStartEnabled(); }
+      };
+      row.querySelector('.p-qty').oninput = e => {
+        const pr = state.prizes.find(x => x.id === pid);
+        if (pr) { pr.quantity = Math.max(1, Number(e.target.value) || 1); debouncedSave(state); refreshStartEnabled(); }
+      };
+      row.querySelector('.p-del').onclick = () => {
+        try { removePrize(state, pid); renderPrizes(); refreshStartEnabled(); debouncedSave(state); }
+        catch (err) { alert(err.message); }
+      };
+    });
+  }
+
+  function refreshStartEnabled() {
+    const canStart = state.entries.some(e => e.eligible) && state.prizes.length > 0 &&
+      state.prizes.every(p => p.name.trim() && p.quantity >= 1);
+    $('start-live-btn').disabled = !canStart;
+  }
+
+  function updateWallpaperUI() {
+    $('remove-wallpaper-btn').hidden = !state.wallpaperDataUrl;
+  }
+
+  $('import-excel-btn').onclick = () => openImportWizard(state, {
+    mode: 'first',
+    onDone: () => renderEntries(),
+  });
+  $('add-prize-btn').onclick = () => { addPrize(state, '', 1); renderPrizes(); debouncedSave(state); };
+  $('entries-search').oninput = renderEntries;
+
+  $('export-json-btn').onclick = () => {
+    const includeWallpaper = state.wallpaperDataUrl
+      ? confirm('Include wallpaper in export? (Larger file)')
+      : false;
+    downloadTextFile(
+      'just-name-picker-state.json',
+      exportStateJson(state, { includeWallpaper }),
+      'application/json',
+    );
+  };
+  $('import-json-btn').onclick = () => {
+    const input = document.createElement('input');
+    input.type = 'file'; input.accept = '.json';
+    input.onchange = async () => {
+      const text = await input.files[0].text();
+      try {
+        const restored = importStateJson(text);
+        Object.keys(state).forEach(k => delete state[k]);
+        Object.assign(state, restored);
+        renderEntries(); renderPrizes(); updateWallpaperUI();
+        debouncedSave(state);
+      } catch (e) { alert(e.message); }
+    };
+    input.click();
+  };
+
+  $('wallpaper-input').onchange = async e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    try {
+      const url = await fileToCompressedDataUrl(file);
+      if (isTooLarge(url)) {
+        if (!confirm('Wallpaper is large and may fail to save. Continue?')) return;
+      }
+      state.wallpaperDataUrl = url;
+      updateWallpaperUI();
+      debouncedSave(state);
+    } catch (err) { alert('Upload failed: ' + err.message); }
+  };
+  $('remove-wallpaper-btn').onclick = () => {
+    state.wallpaperDataUrl = null;
+    updateWallpaperUI();
+    debouncedSave(state);
+  };
+
+  $('clear-all-btn').onclick = () => {
+    if (!confirm('Clear ALL data including wallpaper? This cannot be undone.')) return;
+    localStorage.clear();
+    location.reload();
+  };
+
+  $('start-live-btn').onclick = onStartLive;
+
+  renderEntries(); renderPrizes(); updateWallpaperUI();
+}
+
+function escapeHtml(s) { return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]); }
+function escapeAttr(s) { return escapeHtml(s); }
