@@ -34,12 +34,10 @@ export function initLiveView(state, { onBackToSetup }) {
     if (!prize) { activePrizeId = null; renderStage(); return; }
     const remaining = remainingForPrize(state, prize.id);
     if (remaining <= 0) {
-      sc.innerHTML = `<div class="prize-card">${escapeHtml(prize.name)}</div>
-        <div class="idle-placeholder">Fully drawn</div>`;
+      sc.innerHTML = `<div class="idle-placeholder">Fully drawn</div>`;
       return;
     }
     sc.innerHTML = `
-      <div class="prize-card">${escapeHtml(prize.name)}</div>
       <div class="batch-picker" id="batch-picker"></div>
       <button id="draw-btn" class="btn-primary big">DRAW</button>
     `;
@@ -68,11 +66,6 @@ export function initLiveView(state, { onBackToSetup }) {
 
     const sc = $('stage-content');
     sc.innerHTML = '';
-    const prizeCard = document.createElement('div');
-    prizeCard.className = 'prize-card';
-    prizeCard.textContent = prize.name;
-    sc.appendChild(prizeCard);
-
     const innerEl = document.createElement('div');
     innerEl.className = 'picker-inner';
     sc.appendChild(innerEl);

@@ -357,16 +357,17 @@ html, body {
 }
 .slot-stage::before, .slot-stage::after {
   content: ''; position: absolute; left: 0; right: 0;
-  height: 30%; z-index: 3; pointer-events: none;
+  height: 25%; z-index: 3; pointer-events: none;
 }
-.slot-stage::before { top: 0; background: linear-gradient(to bottom, rgba(0,0,0,0.65), transparent); }
-.slot-stage::after  { bottom: 0; background: linear-gradient(to top, rgba(0,0,0,0.65), transparent); }
+.slot-stage::before { top: 0; background: linear-gradient(to bottom, rgba(0,0,0,0.5), transparent); }
+.slot-stage::after  { bottom: 0; background: linear-gradient(to top, rgba(0,0,0,0.5), transparent); }
 .slot-band {
   position: absolute; left: 0; right: 0;
-  top: 35%; height: 30%;
+  top: 50%; height: 90px;
+  transform: translateY(-50%);
   border-top: 3px solid var(--mb-yellow);
   border-bottom: 3px solid var(--mb-yellow);
-  background: rgba(255, 204, 0, 0.08);
+  background: rgba(255, 204, 0, 0.12);
   z-index: 1; pointer-events: none;
 }
 .slot-strip {
