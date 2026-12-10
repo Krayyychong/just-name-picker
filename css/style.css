@@ -48,7 +48,7 @@ html, body {
   margin-bottom: 10px;
 }
 .entries-list {
-  max-height: 400px; overflow-y: auto;
+  max-height: 60vh; overflow-y: auto;
   border-top: 1px solid var(--mb-border); padding-top: 8px;
 }
 .entry-row {
@@ -63,7 +63,11 @@ html, body {
 .badge-ineligible { background: #3a1b1b; color: #f08a8a; }
 .badge-drawn { background: #3a3315; color: var(--mb-yellow); }
 
-.prize-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+.prize-list {
+  display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px;
+  max-height: 60vh; overflow-y: auto;
+  padding-right: 4px;
+}
 .prize-row {
   display: flex; gap: 8px; align-items: center;
 }
