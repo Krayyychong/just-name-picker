@@ -190,8 +190,14 @@ html, body {
 }
 
 .post-draw-bar {
+  position: absolute;
+  left: 50%; bottom: 4vh;
+  transform: translateX(-50%);
   display: flex; gap: 16px; justify-content: center;
-  margin-top: 20px;
+  z-index: 4;
+}
+.picker-inner {
+  flex: 0 0 auto;
 }
 
 /* Operator controls — tucked in corners, dim until hover */
@@ -345,7 +351,7 @@ html, body {
 .slot-stage {
   position: relative;
   width: 100%; height: 100%;
-  background: #0f0f12;
+  background: transparent;
   border-radius: 12px;
   overflow: hidden;
 }
@@ -353,8 +359,8 @@ html, body {
   content: ''; position: absolute; left: 0; right: 0;
   height: 30%; z-index: 3; pointer-events: none;
 }
-.slot-stage::before { top: 0; background: linear-gradient(to bottom, #0f0f12, transparent); }
-.slot-stage::after  { bottom: 0; background: linear-gradient(to top, #0f0f12, transparent); }
+.slot-stage::before { top: 0; background: linear-gradient(to bottom, rgba(0,0,0,0.65), transparent); }
+.slot-stage::after  { bottom: 0; background: linear-gradient(to top, rgba(0,0,0,0.65), transparent); }
 .slot-band {
   position: absolute; left: 0; right: 0;
   top: 35%; height: 30%;
@@ -381,11 +387,12 @@ html, body {
 .tile-grid {
   width: 100%; height: 100%;
   display: grid; gap: 8px; padding: 8px;
-  background: #0f0f12; border-radius: 12px;
+  background: transparent; border-radius: 12px;
   box-sizing: border-box;
 }
 .tile {
-  background: #1a1a1f; border: 1px solid var(--mb-border); border-radius: 6px;
+  background: rgba(26,26,31,0.55); border: 1px solid var(--mb-border); border-radius: 6px;
+  backdrop-filter: blur(4px);
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   color: #ddd; font-weight: 600; overflow: hidden; text-align: center; padding: 6px;
   transition: color 0.2s, background 0.2s, border-color 0.2s, transform 0.2s;
