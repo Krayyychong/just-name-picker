@@ -214,6 +214,33 @@ html, body {
   border: 1px solid var(--mb-yellow); border-radius: 6px;
   padding: 6px 10px; font-size: 0.9rem;
 }
+.prize-dd { position: relative; display: inline-block; }
+.prize-dd-trigger {
+  background: rgba(0,0,0,0.8); color: var(--mb-text);
+  border: 1px solid var(--mb-yellow); border-radius: 6px;
+  padding: 6px 12px; font-size: 0.9rem; cursor: pointer;
+  min-width: 240px; text-align: left;
+  font-family: inherit;
+}
+.prize-dd-trigger:hover { background: rgba(0,0,0,0.95); }
+.prize-dd-menu {
+  position: absolute; top: calc(100% + 4px); left: 0;
+  background: rgba(0,0,0,0.95); border: 1px solid var(--mb-yellow);
+  border-radius: 6px; min-width: 260px; max-height: 60vh; overflow-y: auto;
+  z-index: 100;
+  box-shadow: 0 6px 24px rgba(0,0,0,0.5);
+}
+.prize-dd-menu[hidden] { display: none; }
+.prize-dd-item {
+  padding: 10px 14px; cursor: pointer; color: var(--mb-text);
+  border-bottom: 1px solid #2a2a2a; font-size: 0.9rem;
+  white-space: nowrap;
+}
+.prize-dd-item:hover { background: rgba(255,204,0,0.15); }
+.prize-dd-item.active { background: rgba(255,204,0,0.25); color: var(--mb-yellow); font-weight: 600; }
+.prize-dd-item:last-child { border-bottom: none; }
+.prize-dd-item.empty { color: var(--mb-muted); cursor: default; }
+.prize-dd-item.empty:hover { background: transparent; }
 .tiny { color: var(--mb-text); font-size: 0.75rem; opacity: 0.8; }
 
 /* Manage panel */

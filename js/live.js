@@ -17,10 +17,30 @@ export function initLiveView(state, { onBackToSetup }) {
   function renderPrizeDropdown() {
     const showDrawn = $('show-drawn-toggle').checked;
     const list = state.prizes.filter(p => !p.retired && (showDrawn || remainingForPrize(state, p.id) > 0));
-    $('prize-dropdown').innerHTML = `<option value="">— Select prize —</option>` + list.map(p => {
-      const drawn = drawnCountForPrize(state, p.id);
-      return `<option value="${p.id}" ${activePrizeId===p.id?'selected':''}>${escapeHtml(p.name)} — ${drawn}/${p.quantity} drawn</option>`;
-    }).join('');
+    const trigger = $('prize-dd-trigger');
+    const menu = $('prize-dd-menu');
+    const active = state.prizes.find(p => p.id === activePrizeId);
+    trigger.textContent = active
+      ? `${active.name} — ${drawnCountForPrize(state, active.id)}/${active.quantity} drawn  ▾`
+      : '— Select prize —  ▾';
+    menu.innerHTML = list.length
+      ? list.map(p => {
+          const drawn = drawnCountForPrize(state, p.id);
+          const isActive = activePrizeId === p.id;
+          return `<div class="prize-dd-item ${isActive ? 'active' : ''}" data-pid="${p.id}">${escapeHtml(p.name)} — ${drawn}/${p.quantity} drawn</div>`;
+        }).join('')
+      : '<div class="prize-dd-item empty">No prizes available</div>';
+    menu.querySelectorAll('.prize-dd-item[data-pid]').forEach(el => {
+      el.onclick = () => {
+        activePrizeId = el.dataset.pid;
+        state.live.currentPrizeId = activePrizeId;
+        pendingDraw = null;
+        debouncedSave(state);
+        menu.hidden = true;
+        renderPrizeDropdown();
+        renderStage();
+      };
+    });
   }
 
   function renderStage() {
@@ -160,13 +180,15 @@ export function initLiveView(state, { onBackToSetup }) {
     });
   }
 
-  $('prize-dropdown').onchange = e => {
-    activePrizeId = e.target.value || null;
-    state.live.currentPrizeId = activePrizeId;
-    pendingDraw = null;
-    debouncedSave(state);
-    renderStage();
+  $('prize-dd-trigger').onclick = e => {
+    e.stopPropagation();
+    const menu = $('prize-dd-menu');
+    menu.hidden = !menu.hidden;
   };
+  document.addEventListener('click', e => {
+    const dd = $('prize-dd');
+    if (dd && !dd.contains(e.target)) $('prize-dd-menu').hidden = true;
+  });
   $('show-drawn-toggle').onchange = renderPrizeDropdown;
   $('back-to-setup-btn').onclick = onBackToSetup;
   $('eoe-export-btn').onclick = () => downloadTextFile('winners.csv', buildWinnersCsv(state), 'text/csv');
