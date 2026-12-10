@@ -6,17 +6,49 @@ import { listSheets, parseSheet, enumerateColumnValues } from './xlsx-io.js';
 import { mergeEntries, diffEntries } from './merge.js';
 import { debouncedSave } from './state.js';
 
-export function openImportWizard(state, { mode = 'first', onDone }) {
+export function openImportWizard(state, { mode = 'first', onDone, initialFile = null } = {}) {
   const modal = document.getElementById('wizard-modal');
   const card  = document.getElementById('wizard-card');
   modal.hidden = false;
 
-  pickFile(bytes => {
-    if (!bytes) { close(); return; }
+  if (initialFile) {
+    handleFile(initialFile);
+  } else {
+    renderFileStep();
+  }
+
+  function renderFileStep() {
+    card.innerHTML = `<h2>Import Excel</h2>
+      <div id="dropzone" class="dropzone">
+        <div class="dz-main">📄 Drop .xlsx / .csv file here</div>
+        <div class="dz-sub">or click to browse</div>
+      </div>
+      <input type="file" id="dz-input" accept=".xlsx,.xls,.csv" hidden />
+      <div><button id="wiz-cancel" class="btn-ghost">Cancel</button></div>`;
+    const dz = card.querySelector('#dropzone');
+    const input = card.querySelector('#dz-input');
+    dz.onclick = () => input.click();
+    input.onchange = () => { const f = input.files[0]; if (f) handleFile(f); };
+    dz.ondragover = e => { e.preventDefault(); dz.classList.add('drag-over'); };
+    dz.ondragleave = () => dz.classList.remove('drag-over');
+    dz.ondrop = e => {
+      e.preventDefault(); dz.classList.remove('drag-over');
+      const f = e.dataTransfer.files[0];
+      if (f) handleFile(f);
+    };
+    card.querySelector('#wiz-cancel').onclick = close;
+  }
+
+  async function handleFile(file) {
+    const buf = await file.arrayBuffer();
+    const bytes = new Uint8Array(buf);
     let sheets;
     try { sheets = listSheets(bytes); }
     catch (e) { alert('Could not read file: ' + e.message); close(); return; }
+    startWizard(bytes, sheets);
+  }
 
+  function startWizard(bytes, sheets) {
     const w = createWizard({ sheets, mode, prior: state.importMeta });
     if (w.sheet) {
       const parsed = parseSheet(bytes, w.sheet);
@@ -142,21 +174,9 @@ export function openImportWizard(state, { mode = 'first', onDone }) {
       card.querySelector('#wiz-cancel').onclick = close;
     }
 
-    function close() { modal.hidden = true; card.innerHTML = ''; }
-  });
-}
+  }
 
-function pickFile(cb) {
-  const input = document.createElement('input');
-  input.type = 'file';
-  input.accept = '.xlsx,.xls,.csv';
-  input.onchange = async () => {
-    const file = input.files[0];
-    if (!file) { cb(null); return; }
-    const buf = await file.arrayBuffer();
-    cb(new Uint8Array(buf));
-  };
-  input.click();
+  function close() { modal.hidden = true; card.innerHTML = ''; }
 }
 
 function escapeHtml(s) { return String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]); }

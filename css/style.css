@@ -272,6 +272,44 @@ html, body {
 .modal[hidden] { display: none; }
 .manage-panel[hidden] { display: none; }
 .eoe-overlay[hidden] { display: none; }
+
+.dropzone {
+  border: 2px dashed var(--mb-border);
+  border-radius: 12px;
+  padding: 50px 20px;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+  margin: 10px 0;
+  background: var(--mb-dark);
+}
+.dropzone:hover,
+.dropzone.drag-over {
+  border-color: var(--mb-yellow);
+  background: rgba(255, 204, 0, 0.05);
+}
+.dropzone .dz-main {
+  font-size: 1.3rem;
+  font-weight: 600;
+  color: var(--mb-yellow);
+  margin-bottom: 6px;
+}
+.dropzone .dz-sub {
+  color: var(--mb-muted);
+  font-size: 0.9rem;
+}
+
+/* Page-wide drop overlay when dragging a file over Setup */
+.setup-view.drag-active::after {
+  content: 'Drop file to import';
+  position: fixed; inset: 0; z-index: 25;
+  background: rgba(255, 204, 0, 0.15);
+  border: 4px dashed var(--mb-yellow);
+  display: flex; align-items: center; justify-content: center;
+  color: var(--mb-yellow);
+  font-size: 2rem; font-weight: 700;
+  pointer-events: none;
+}
 .modal-card {
   background: var(--mb-card); border: 1px solid var(--mb-yellow);
   border-radius: 12px; padding: 28px;

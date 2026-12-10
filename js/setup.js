@@ -67,6 +67,37 @@ export function initSetupView(state, { onStartLive }) {
     mode: 'first',
     onDone: () => renderEntries(),
   });
+
+  // Page-wide drag-and-drop: drop an .xlsx/.csv anywhere on the Setup view
+  // to open the wizard pre-loaded with that file.
+  const setupMain = document.querySelector('.setup-view');
+  let dragCounter = 0;
+  setupMain.addEventListener('dragenter', e => {
+    if (!e.dataTransfer?.types?.includes('Files')) return;
+    e.preventDefault();
+    dragCounter++;
+    setupMain.classList.add('drag-active');
+  });
+  setupMain.addEventListener('dragover', e => {
+    if (!e.dataTransfer?.types?.includes('Files')) return;
+    e.preventDefault();
+  });
+  setupMain.addEventListener('dragleave', e => {
+    dragCounter = Math.max(0, dragCounter - 1);
+    if (dragCounter === 0) setupMain.classList.remove('drag-active');
+  });
+  setupMain.addEventListener('drop', e => {
+    e.preventDefault();
+    dragCounter = 0;
+    setupMain.classList.remove('drag-active');
+    const file = e.dataTransfer?.files?.[0];
+    if (!file) return;
+    if (!/\.(xlsx|xls|csv)$/i.test(file.name)) {
+      alert('Only .xlsx, .xls, or .csv files are supported.');
+      return;
+    }
+    openImportWizard(state, { mode: 'first', initialFile: file, onDone: () => renderEntries() });
+  });
   $('add-prize-btn').onclick = () => { addPrize(state, '', 1); renderPrizes(); debouncedSave(state); };
   $('entries-search').oninput = renderEntries;
 
