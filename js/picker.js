@@ -64,9 +64,14 @@ export function burstConfetti(stageEl, totalCount = 120) {
 
 export function gridShapeForBatchSize(n) {
   if (n <= 5) return { cols: n, rows: 1 };
-  const cols = 5;
-  const rows = Math.ceil(n / cols);
-  return { cols, rows };
+  if (n <= 10) return { cols: 5, rows: 2 };
+  if (n <= 15) return { cols: 5, rows: 3 };
+  return { cols: 5, rows: 4 };
+}
+
+export function formatDisplayFields(fields, displayCols) {
+  if (!displayCols || displayCols.length === 0) return '';
+  return displayCols.map(c => String(fields?.[c] ?? '').trim()).filter(Boolean).join(' · ');
 }
 
 export function renderSlotPicker(stageEl, pool, winner) {
@@ -95,10 +100,10 @@ export function renderSlotPicker(stageEl, pool, winner) {
     const nameSpan = document.createElement('span');
     nameSpan.textContent = c.displayName;
     row.appendChild(nameSpan);
-    if (c.displaySuffix) {
+    if (c.displayExtra) {
       const suf = document.createElement('span');
       suf.className = 'suffix';
-      suf.textContent = `(${c.displaySuffix})`;
+      suf.textContent = c.displayExtra;
       row.appendChild(suf);
     }
     strip.appendChild(row);
@@ -157,7 +162,7 @@ export function renderFlashGrid(stageEl, pool, winners) {
     const iv = setInterval(() => {
       const sample = pool[Math.floor(Math.random() * pool.length)];
       t.nm.textContent = sample.displayName;
-      t.suf.textContent = sample.displaySuffix ? `(${sample.displaySuffix})` : '';
+      t.suf.textContent = sample.displayExtra || '';
     }, CYCLE_INTERVAL_MS);
     intervals.push(iv);
   });
@@ -170,7 +175,7 @@ export function renderFlashGrid(stageEl, pool, winners) {
         clearInterval(intervals[i]);
         const w = winners[i];
         t.nm.textContent = w.displayName;
-        t.suf.textContent = w.displaySuffix ? `(${w.displaySuffix})` : '';
+        t.suf.textContent = w.displayExtra || '';
         t.el.classList.add('landed');
         playTick(0.7 + i * 0.05);
         if (i === tiles.length - 1) {
