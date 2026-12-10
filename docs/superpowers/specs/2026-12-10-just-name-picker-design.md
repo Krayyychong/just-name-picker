@@ -55,7 +55,7 @@ state = {
   },
   entries: [
     {
-      id: "e_<hash>",                  // stable hash of name + stored fields
+      id: "e_<hash>",                  // stable hash of ALL original row cells (not just selected storedCols), so re-import matching survives column-mapping changes
       name: "Alice Tan",
       fields: { dept: "Retail", staffId: "123" },  // storedCols payload
       eligible: true,
@@ -167,7 +167,7 @@ Force 16:9 aspect — black letterbox bars if the window isn't 16:9 (e.g. operat
 
 ### 5.3 Operator controls
 
-- **Top-left:** prize dropdown — `▼ Grand Prize — 2 of 5 drawn`. Shows all non-retired prizes. Toggle to include fully-drawn prizes (for re-draws if ever needed).
+- **Top-left:** prize dropdown — `▼ Grand Prize — 2 of 5 drawn`. Shows all non-retired prizes with remaining qty > 0. A view-only toggle can also show fully-drawn prizes (for visual confirmation / reference); selecting one does not allow re-drawing its winners (invariant preserved).
 - **Top-right:** `⚙ Manage Prizes` button → slides panel in from the right.
 - **Bottom-right:** `← Back to Setup` (preserves state).
 
@@ -177,8 +177,8 @@ Force 16:9 aspect — black letterbox bars if the window isn't 16:9 (e.g. operat
 - **Prize activated** (prize picked from dropdown): center shows prize name card + batch-size pills `[1] [2] [3] [4] [5] [10] [20]` (pills disabled when value > remaining qty) + large yellow **DRAW** button.
 - **Animating** (3–4s): flash-grid (batch ≥ 2) or slot-strip (batch = 1). All controls locked.
 - **Revealed:** winners stay on screen. Buttons appear:
-  - **Re-draw** — returns winners to pool, wipes this draw entry, re-runs animation.
-  - **Confirm & Next** — commits draw to `draws[]` history, returns to the "Prize activated" state for the same prize with updated remaining qty. Confetti bursts on reveal.
+  - **Re-draw** — only available in this pre-commit window. Returns the just-revealed winners to the pool, discards the uncommitted draw, re-runs animation. After `Confirm & Next` is pressed the draw is final (invariant: `drawnFor` is never cleared).
+  - **Confirm & Next** — commits draw to `draws[]` history, sets `drawnFor` on each winner, returns to the "Prize activated" state for the same prize with updated remaining qty. Confetti bursts on reveal.
 
 ### 5.5 End-of-event
 
