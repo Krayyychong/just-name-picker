@@ -146,6 +146,34 @@ export function initSetupView(state, { onStartLive }) {
     debouncedSave(state);
   };
 
+  $('clear-entries-btn').onclick = () => {
+    if (state.entries.length === 0) return alert('No entries to clear.');
+    const warn = state.draws.length > 0
+      ? 'Clear all entries AND the drawn-winners history? Prizes and wallpaper are kept.'
+      : 'Clear all entries and the import mapping? Prizes and wallpaper are kept.';
+    if (!confirm(warn)) return;
+    state.entries = [];
+    state.importMeta = null;
+    state.draws = [];
+    state.live = { currentPrizeId: null, phase: 'idle' };
+    renderEntries(); renderPrizes();
+    debouncedSave(state);
+  };
+
+  $('clear-prizes-btn').onclick = () => {
+    if (state.prizes.length === 0) return alert('No prizes to clear.');
+    const warn = state.draws.length > 0
+      ? 'Clear all prizes AND the drawn-winners history? Entries and wallpaper are kept (winners re-enter the pool).'
+      : 'Clear all prizes? Entries and wallpaper are kept.';
+    if (!confirm(warn)) return;
+    state.prizes = [];
+    state.draws = [];
+    state.entries.forEach(e => { e.drawnFor = null; });
+    state.live = { currentPrizeId: null, phase: 'idle' };
+    renderEntries(); renderPrizes();
+    debouncedSave(state);
+  };
+
   $('clear-all-btn').onclick = () => {
     if (!confirm('Clear ALL data including wallpaper? This cannot be undone.')) return;
     localStorage.clear();
