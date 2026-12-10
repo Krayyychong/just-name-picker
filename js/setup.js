@@ -146,6 +146,16 @@ export function initSetupView(state, { onStartLive }) {
     debouncedSave(state);
   };
 
+  $('clear-draws-btn').onclick = () => {
+    if (state.draws.length === 0) return alert('No draws to clear.');
+    if (!confirm(`Clear ${state.draws.length} draw(s)? All winners return to the pool. Prizes and entries are kept.`)) return;
+    state.draws = [];
+    state.entries.forEach(e => { e.drawnFor = null; });
+    state.live = { currentPrizeId: null, phase: 'idle' };
+    renderEntries(); renderPrizes();
+    debouncedSave(state);
+  };
+
   $('clear-entries-btn').onclick = () => {
     if (state.entries.length === 0) return alert('No entries to clear.');
     const warn = state.draws.length > 0
