@@ -68,6 +68,15 @@ export function initLiveView(state, { onBackToSetup }) {
 
     const sc = $('stage-content');
     sc.innerHTML = '';
+    const prizeCard = document.createElement('div');
+    prizeCard.className = 'prize-card';
+    prizeCard.textContent = prize.name;
+    sc.appendChild(prizeCard);
+
+    const innerEl = document.createElement('div');
+    innerEl.className = 'picker-inner';
+    sc.appendChild(innerEl);
+
     const displayCols = state.importMeta?.displayCols ?? [];
     const winnersForPicker = winners.map(w => ({
       displayName: w.name,
@@ -80,9 +89,9 @@ export function initLiveView(state, { onBackToSetup }) {
     state.live.phase = 'animating';
 
     if (batchSize === 1) {
-      await renderSlotPicker(sc, poolForPicker, winnersForPicker[0]);
+      await renderSlotPicker(innerEl, poolForPicker, winnersForPicker[0]);
     } else {
-      await renderFlashGrid(sc, poolForPicker, winnersForPicker);
+      await renderFlashGrid(innerEl, poolForPicker, winnersForPicker);
     }
     state.live.phase = 'revealed';
     burstConfetti($('live-stage'), 100);

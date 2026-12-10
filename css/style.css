@@ -190,7 +190,8 @@ html, body {
 }
 
 .post-draw-bar {
-  margin-top: 28px; display: flex; gap: 16px; justify-content: center;
+  display: flex; gap: 16px; justify-content: center;
+  margin-top: 20px;
 }
 
 /* Operator controls — tucked in corners, dim until hover */
@@ -334,9 +335,16 @@ html, body {
 .modal-card button { margin-right: 8px; margin-top: 12px; }
 
 /* ============ Picker animations (from wheel-of-names) ============ */
+.picker-inner {
+  position: relative;
+  width: 100%;
+  max-width: 1400px;
+  height: 60%;
+  margin: 10px 0;
+}
 .slot-stage {
   position: relative;
-  width: 80%; height: 60%;
+  width: 100%; height: 100%;
   background: #0f0f12;
   border-radius: 12px;
   overflow: hidden;
@@ -371,9 +379,10 @@ html, body {
 }
 
 .tile-grid {
-  width: 90%; height: 70%;
+  width: 100%; height: 100%;
   display: grid; gap: 8px; padding: 8px;
   background: #0f0f12; border-radius: 12px;
+  box-sizing: border-box;
 }
 .tile {
   background: #1a1a1f; border: 1px solid var(--mb-border); border-radius: 6px;
