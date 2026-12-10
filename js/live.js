@@ -1,0 +1,202 @@
+import {
+  eligiblePool, remainingForPrize, drawnCountForPrize, commitDraw,
+  isEventComplete, debouncedSave, addPrize, retirePrize, removePrize, canReducePrizeQuantity,
+} from './state.js';
+import { renderSlotPicker, renderFlashGrid, burstConfetti, formatDisplayFields } from './picker.js';
+import { openImportWizard } from './wizard-ui.js';
+import { buildWinnersCsv, downloadTextFile } from './io.js';
+
+const BATCH_SIZES = [1, 2, 3, 4, 5, 10, 20];
+
+export function initLiveView(state, { onBackToSetup }) {
+  const $ = id => document.getElementById(id);
+
+  let activePrizeId = state.live?.currentPrizeId ?? null;
+  let pendingDraw = null;
+
+  function renderPrizeDropdown() {
+    const showDrawn = $('show-drawn-toggle').checked;
+    const list = state.prizes.filter(p => !p.retired && (showDrawn || remainingForPrize(state, p.id) > 0));
+    $('prize-dropdown').innerHTML = `<option value="">— Select prize —</option>` + list.map(p => {
+      const drawn = drawnCountForPrize(state, p.id);
+      return `<option value="${p.id}" ${activePrizeId===p.id?'selected':''}>${escapeHtml(p.name)} — ${drawn}/${p.quantity} drawn</option>`;
+    }).join('');
+  }
+
+  function renderStage() {
+    const sc = $('stage-content');
+    sc.classList.remove('slot-stage');
+    if (!activePrizeId) {
+      sc.innerHTML = `<div class="idle-placeholder">Select a prize to begin</div>`;
+      return;
+    }
+    const prize = state.prizes.find(p => p.id === activePrizeId);
+    if (!prize) { activePrizeId = null; renderStage(); return; }
+    const remaining = remainingForPrize(state, prize.id);
+    if (remaining <= 0) {
+      sc.innerHTML = `<div class="prize-card">${escapeHtml(prize.name)}</div>
+        <div class="idle-placeholder">Fully drawn</div>`;
+      return;
+    }
+    sc.innerHTML = `
+      <div class="prize-card">${escapeHtml(prize.name)}</div>
+      <div class="batch-picker" id="batch-picker"></div>
+      <button id="draw-btn" class="btn-primary big">DRAW</button>
+    `;
+    const picker = $('batch-picker');
+    let chosen = 1;
+    BATCH_SIZES.forEach(n => {
+      const b = document.createElement('button');
+      b.className = 'batch-pill' + (n > remaining ? ' disabled' : '') + (n === chosen ? ' active' : '');
+      b.textContent = String(n);
+      if (n > remaining) b.disabled = true;
+      b.onclick = () => {
+        chosen = n;
+        picker.querySelectorAll('.batch-pill').forEach(x => x.classList.toggle('active', x === b));
+      };
+      picker.appendChild(b);
+    });
+    $('draw-btn').onclick = () => runDraw(prize, chosen);
+  }
+
+  async function runDraw(prize, batchSize) {
+    const pool = eligiblePool(state);
+    if (pool.length < batchSize) return alert(`Only ${pool.length} eligible entries in the pool`);
+    const shuffled = fisherYates(pool.slice());
+    const winners = shuffled.slice(0, batchSize);
+    pendingDraw = { prize, winners };
+
+    const sc = $('stage-content');
+    sc.innerHTML = '';
+    const displayCols = state.importMeta?.displayCols ?? [];
+    const winnersForPicker = winners.map(w => ({
+      displayName: w.name,
+      displayExtra: formatDisplayFields(w.fields, displayCols),
+    }));
+    const poolForPicker = pool.map(e => ({
+      displayName: e.name,
+      displayExtra: formatDisplayFields(e.fields, displayCols),
+    }));
+    state.live.phase = 'animating';
+
+    if (batchSize === 1) {
+      await renderSlotPicker(sc, poolForPicker, winnersForPicker[0]);
+    } else {
+      await renderFlashGrid(sc, poolForPicker, winnersForPicker);
+    }
+    state.live.phase = 'revealed';
+    burstConfetti($('live-stage'), 100);
+    renderPostDrawControls();
+  }
+
+  function renderPostDrawControls() {
+    const sc = $('stage-content');
+    const bar = document.createElement('div');
+    bar.className = 'post-draw-bar';
+    bar.innerHTML = `
+      <button id="redraw-btn" class="btn-ghost">↺ Re-draw</button>
+      <button id="confirm-btn" class="btn-primary">Confirm & Next →</button>
+    `;
+    sc.appendChild(bar);
+    bar.querySelector('#redraw-btn').onclick = () => {
+      pendingDraw = null;
+      state.live.phase = 'idle';
+      renderStage();
+    };
+    bar.querySelector('#confirm-btn').onclick = () => {
+      if (!pendingDraw) return;
+      commitDraw(state, pendingDraw.prize.id, pendingDraw.winners);
+      pendingDraw = null;
+      state.live.phase = 'idle';
+      debouncedSave(state);
+      renderPrizeDropdown();
+      if (isEventComplete(state)) {
+        $('eoe-overlay').hidden = false;
+      } else {
+        renderStage();
+      }
+    };
+  }
+
+  function renderManageList() {
+    const container = $('manage-prize-list');
+    container.innerHTML = state.prizes.map(p => {
+      const drawn = drawnCountForPrize(state, p.id);
+      const canRemove = drawn === 0;
+      return `<div class="manage-row" data-pid="${p.id}">
+        <input class="mp-name" value="${escapeAttr(p.name)}">
+        <input class="mp-qty" type="number" value="${p.quantity}" min="${Math.max(1, drawn)}">
+        <span class="mp-drawn">${drawn} drawn</span>
+        ${p.retired ? '<span class="tag">retired</span>' :
+          canRemove ? '<button class="mp-remove">Remove</button>' : '<button class="mp-retire">Retire</button>'}
+      </div>`;
+    }).join('');
+    container.querySelectorAll('.manage-row').forEach(row => {
+      const pid = row.dataset.pid;
+      const prize = state.prizes.find(p => p.id === pid);
+      row.querySelector('.mp-name').oninput = e => {
+        prize.name = e.target.value; debouncedSave(state); renderPrizeDropdown();
+      };
+      row.querySelector('.mp-qty').oninput = e => {
+        const newQty = Math.max(1, Number(e.target.value));
+        if (!canReducePrizeQuantity(state, pid, newQty)) {
+          alert('Cannot go below drawn count');
+          e.target.value = prize.quantity;
+          return;
+        }
+        prize.quantity = newQty; debouncedSave(state); renderPrizeDropdown();
+      };
+      row.querySelector('.mp-remove')?.addEventListener('click', () => {
+        if (!confirm('Remove this prize?')) return;
+        try { removePrize(state, pid); debouncedSave(state); renderManageList(); renderPrizeDropdown(); }
+        catch (err) { alert(err.message); }
+      });
+      row.querySelector('.mp-retire')?.addEventListener('click', () => {
+        if (!confirm('Retire this prize? It will be hidden from the dropdown but kept in history.')) return;
+        retirePrize(state, pid); debouncedSave(state); renderManageList(); renderPrizeDropdown();
+      });
+    });
+  }
+
+  $('prize-dropdown').onchange = e => {
+    activePrizeId = e.target.value || null;
+    state.live.currentPrizeId = activePrizeId;
+    pendingDraw = null;
+    debouncedSave(state);
+    renderStage();
+  };
+  $('show-drawn-toggle').onchange = renderPrizeDropdown;
+  $('back-to-setup-btn').onclick = onBackToSetup;
+  $('eoe-export-btn').onclick = () => downloadTextFile('winners.csv', buildWinnersCsv(state), 'text/csv');
+  $('eoe-setup-btn').onclick = () => { $('eoe-overlay').hidden = true; onBackToSetup(); };
+
+  $('manage-prizes-btn').onclick = () => { $('manage-panel').hidden = false; renderManageList(); };
+  $('close-manage-btn').onclick = () => $('manage-panel').hidden = true;
+
+  $('manage-add-prize-btn').onclick = () => {
+    const name = prompt('Prize name?'); if (!name) return;
+    const qty = Math.max(1, Number(prompt('Quantity?') || 1));
+    addPrize(state, name, qty); debouncedSave(state); renderManageList(); renderPrizeDropdown();
+  };
+
+  $('reimport-btn').onclick = () => {
+    openImportWizard(state, {
+      mode: 'reimport',
+      onDone: () => { renderPrizeDropdown(); renderManageList(); renderStage(); },
+    });
+  };
+
+  renderPrizeDropdown();
+  renderStage();
+}
+
+function fisherYates(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function escapeHtml(s) { return String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]); }
+function escapeAttr(s) { return escapeHtml(s); }
