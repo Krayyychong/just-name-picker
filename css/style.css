@@ -269,6 +269,9 @@ html, body {
   display: flex; align-items: center; justify-content: center;
   padding: 20px;
 }
+.modal[hidden] { display: none; }
+.manage-panel[hidden] { display: none; }
+.eoe-overlay[hidden] { display: none; }
 .modal-card {
   background: var(--mb-card); border: 1px solid var(--mb-yellow);
   border-radius: 12px; padding: 28px;
