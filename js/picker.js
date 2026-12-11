@@ -154,7 +154,7 @@ export function renderFlashGrid(stageEl, pool, winners) {
   stageEl.appendChild(grid);
 
   const CYCLE_INTERVAL_MS = 60;
-  const CYCLE_DURATION_MS = 3000;
+  const CYCLE_DURATION_MS = n >= 10 ? 2500 : 3000;
   const STAGGER_MS = 100;
 
   const intervals = [];
