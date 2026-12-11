@@ -91,7 +91,7 @@ export function initLiveView(state, { onBackToSetup }) {
     const sc = $('stage-content');
     sc.innerHTML = '';
     const innerEl = document.createElement('div');
-    innerEl.className = 'picker-inner';
+    innerEl.className = 'picker-inner' + (batchSize === 1 ? ' picker-inner--solo' : '');
     sc.appendChild(innerEl);
 
     const displayCols = state.importMeta?.displayCols ?? [];
