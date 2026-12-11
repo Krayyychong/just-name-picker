@@ -225,14 +225,14 @@ html, body {
 }
 /* Batch-size 1: push the slot + winner reveal lower so the wallpaper
    centerpiece stays visible on the top half of the stage. */
-.picker-inner--solo {
+.picker-inner.picker-inner--solo {
   position: absolute;
-  top: 65%;
+  top: 70%;
   left: 50%;
   transform: translate(-50%, -50%);
   width: 90%;
   max-width: 1400px;
-  height: 35%;
+  height: 28%;
 }
 
 /* Operator controls — tucked in corners, dim until hover */
