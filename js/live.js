@@ -13,6 +13,7 @@ export function initLiveView(state, { onBackToSetup }) {
 
   let activePrizeId = state.live?.currentPrizeId ?? null;
   let pendingDraw = null;
+  const batchSizeByPrize = new Map(); // remembers last chosen batch size per prize for this session
 
   function renderPrizeDropdown() {
     const showDrawn = $('show-drawn-toggle').checked;
@@ -62,7 +63,9 @@ export function initLiveView(state, { onBackToSetup }) {
       <button id="draw-btn" class="btn-primary big">DRAW</button>
     `;
     const picker = $('batch-picker');
-    let chosen = 1;
+    // Remember the last-chosen batch size for this prize; clamp to remaining.
+    const prevChoice = batchSizeByPrize.get(prize.id) ?? 1;
+    let chosen = Math.min(prevChoice, remaining);
     BATCH_SIZES.forEach(n => {
       const b = document.createElement('button');
       b.className = 'batch-pill' + (n > remaining ? ' disabled' : '') + (n === chosen ? ' active' : '');
@@ -70,11 +73,12 @@ export function initLiveView(state, { onBackToSetup }) {
       if (n > remaining) b.disabled = true;
       b.onclick = () => {
         chosen = n;
+        batchSizeByPrize.set(prize.id, n);
         picker.querySelectorAll('.batch-pill').forEach(x => x.classList.toggle('active', x === b));
       };
       picker.appendChild(b);
     });
-    $('draw-btn').onclick = () => runDraw(prize, chosen);
+    $('draw-btn').onclick = () => { batchSizeByPrize.set(prize.id, chosen); runDraw(prize, chosen); };
   }
 
   async function runDraw(prize, batchSize) {
