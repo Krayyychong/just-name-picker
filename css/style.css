@@ -211,7 +211,10 @@ html, body {
 }
 .live-top-left:hover, .live-top-right:hover, .live-bottom-right:hover { opacity: 1; }
 .live-top-left { top: 18px; left: 22px; flex-direction: column; align-items: flex-start; }
-.live-top-right { top: 18px; right: 22px; }
+.live-top-right {
+  top: 18px; right: 22px;
+  flex-direction: column; align-items: flex-end;
+}
 .live-bottom-right { bottom: 18px; right: 22px; }
 .prize-dropdown {
   background: rgba(0,0,0,0.8); color: var(--mb-text);
@@ -228,7 +231,7 @@ html, body {
 }
 .prize-dd-trigger:hover { background: rgba(0,0,0,0.95); }
 .prize-dd-menu {
-  position: absolute; top: calc(100% + 4px); left: 0;
+  position: absolute; top: calc(100% + 4px); right: 0;
   background: rgba(0,0,0,0.95); border: 1px solid var(--mb-yellow);
   border-radius: 6px; min-width: 260px; max-height: 60vh; overflow-y: auto;
   z-index: 100;
