@@ -107,6 +107,22 @@ export function initLiveView(state, { onBackToSetup }) {
 
     if (batchSize === 1) {
       await renderSlotPicker(innerEl, poolForPicker, winnersForPicker[0]);
+      // After suspense, replace the scrolling strip with just the winner.
+      innerEl.classList.remove('slot-stage');
+      innerEl.innerHTML = '';
+      const card = document.createElement('div');
+      card.className = 'winner-solo';
+      const nm = document.createElement('div');
+      nm.className = 'winner-name';
+      nm.textContent = winnersForPicker[0].displayName;
+      card.appendChild(nm);
+      if (winnersForPicker[0].displayExtra) {
+        const ex = document.createElement('div');
+        ex.className = 'winner-extra';
+        ex.textContent = winnersForPicker[0].displayExtra;
+        card.appendChild(ex);
+      }
+      innerEl.appendChild(card);
     } else {
       await renderFlashGrid(innerEl, poolForPicker, winnersForPicker);
     }

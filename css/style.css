@@ -200,6 +200,26 @@ html, body {
   display: flex; gap: 16px; justify-content: center;
   z-index: 4;
 }
+.winner-solo {
+  width: 100%; height: 100%;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 12px;
+}
+.winner-solo .winner-name {
+  color: var(--mb-yellow);
+  font-size: 5rem;
+  font-weight: 800;
+  line-height: 1.1;
+  text-align: center;
+  text-shadow: 0 2px 20px rgba(255, 204, 0, 0.3);
+}
+.winner-solo .winner-extra {
+  color: #ddd;
+  font-size: 1.6rem;
+  font-weight: 500;
+  text-align: center;
+}
 .picker-inner {
   flex: 0 0 auto;
 }
