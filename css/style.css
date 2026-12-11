@@ -286,6 +286,9 @@ html, body {
   background: transparent; border: 1px solid var(--mb-border);
   color: #f08a8a; border-radius: 4px; padding: 4px 8px; cursor: pointer; font-size: 0.8rem;
 }
+.manage-row .mp-export {
+  color: var(--mb-yellow); border-color: var(--mb-yellow);
+}
 
 /* End-of-event overlay */
 .eoe-overlay {

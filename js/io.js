@@ -18,13 +18,14 @@ function csvEscape(v) {
   return s;
 }
 
-export function buildWinnersCsv(state) {
+export function buildWinnersCsv(state, { prizeId = null } = {}) {
   const storedCols = state.importMeta?.storedCols ?? [];
   const header = ['timestamp', 'prize_name', 'winner_name', ...storedCols].map(csvEscape).join(',');
   const lines = [header];
   const prizeById = new Map(state.prizes.map(p => [p.id, p]));
   const entryById = new Map(state.entries.map(e => [e.id, e]));
-  for (const d of state.draws) {
+  const draws = prizeId ? state.draws.filter(d => d.prizeId === prizeId) : state.draws;
+  for (const d of draws) {
     const prize = prizeById.get(d.prizeId);
     for (const wid of d.winnerIds) {
       const e = entryById.get(wid);
@@ -38,6 +39,10 @@ export function buildWinnersCsv(state) {
     }
   }
   return lines.join('\n') + '\n';
+}
+
+export function safeFilename(name) {
+  return (name || '').replace(/[^\w\-]+/g, '_').slice(0, 60) || 'prize';
 }
 
 export function downloadTextFile(filename, content, mime = 'text/plain') {

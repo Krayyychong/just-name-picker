@@ -4,7 +4,7 @@ import {
 } from './state.js';
 import { renderSlotPicker, renderFlashGrid, burstConfetti, formatDisplayFields } from './picker.js';
 import { openImportWizard } from './wizard-ui.js';
-import { buildWinnersCsv, downloadTextFile } from './io.js';
+import { buildWinnersCsv, downloadTextFile, safeFilename } from './io.js';
 
 const BATCH_SIZES = [1, 2, 3, 4, 5, 10, 20];
 
@@ -149,6 +149,7 @@ export function initLiveView(state, { onBackToSetup }) {
         <input class="mp-name" value="${escapeAttr(p.name)}">
         <input class="mp-qty" type="number" value="${p.quantity}" min="${Math.max(1, drawn)}">
         <span class="mp-drawn">${drawn} drawn</span>
+        ${drawn > 0 ? '<button class="mp-export" title="Export winners for this prize">📥</button>' : ''}
         ${p.retired ? '<span class="tag">retired</span>' :
           canRemove ? '<button class="mp-remove">Remove</button>' : '<button class="mp-retire">Retire</button>'}
       </div>`;
@@ -168,6 +169,10 @@ export function initLiveView(state, { onBackToSetup }) {
         }
         prize.quantity = newQty; debouncedSave(state); renderPrizeDropdown();
       };
+      row.querySelector('.mp-export')?.addEventListener('click', () => {
+        const csv = buildWinnersCsv(state, { prizeId: pid });
+        downloadTextFile(`winners-${safeFilename(prize.name)}.csv`, csv, 'text/csv');
+      });
       row.querySelector('.mp-remove')?.addEventListener('click', () => {
         if (!confirm('Remove this prize?')) return;
         try { removePrize(state, pid); debouncedSave(state); renderManageList(); renderPrizeDropdown(); }
