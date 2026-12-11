@@ -62,6 +62,23 @@ html, body {
 .badge-eligible { background: #1b3a1b; color: #6ee07a; }
 .badge-ineligible { background: #3a1b1b; color: #f08a8a; }
 .badge-drawn { background: #3a3315; color: var(--mb-yellow); }
+.badge-restricted { background: #3a2b15; color: #e0a060; margin-left: 4px; }
+.p-excl-restr, .mp-excl-restr {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 0.8rem; color: var(--mb-muted); white-space: nowrap;
+}
+.p-excl-restr-cb, .mp-excl-restr-cb { margin: 0; }
+.pool-info {
+  color: var(--mb-muted); font-size: 0.95rem; margin-bottom: 12px;
+  text-align: center;
+}
+.pool-info .pool-hint { color: #e0a060; }
+.wiz-elig-table { width: 100%; border-collapse: collapse; margin: 8px 0; }
+.wiz-elig-table th, .wiz-elig-table td {
+  padding: 6px 8px; border-bottom: 1px solid rgba(255,255,255,0.1);
+  text-align: left;
+}
+.wiz-elig-table th { font-size: 0.85rem; color: var(--mb-muted); font-weight: 600; }
 
 .prize-list {
   display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px;

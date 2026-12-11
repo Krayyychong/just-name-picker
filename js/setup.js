@@ -13,16 +13,19 @@ export function initSetupView(state, { onStartLive }) {
     list.innerHTML = filtered.map(e => {
       const badge = e.drawnFor ? '★ drawn' : e.eligible ? '✓ eligible' : '✗ not checked in';
       const badgeClass = e.drawnFor ? 'badge-drawn' : e.eligible ? 'badge-eligible' : 'badge-ineligible';
+      const restrTag = e.restricted ? '<span class="badge badge-restricted">⚠ restricted</span>' : '';
       const extra = (state.importMeta?.displayCols ?? [])
         .map(c => e.fields?.[c]).filter(Boolean).join(' · ');
       return `<div class="entry-row"><span class="nm">${escapeHtml(e.name)}</span>
         ${extra ? `<span class="extra">${escapeHtml(extra)}</span>` : ''}
-        <span class="badge ${badgeClass}">${badge}</span></div>`;
+        <span class="badge ${badgeClass}">${badge}</span>${restrTag}</div>`;
     }).join('');
     const total = state.entries.length;
     const elig = state.entries.filter(e => e.eligible).length;
+    const restr = state.entries.filter(e => e.restricted).length;
+    const restrNote = restr > 0 ? ` (${restr} restricted)` : '';
     $('import-summary').textContent = total
-      ? `${elig} eligible / ${total} total${state.importMeta?.sheetName ? ` — sheet "${state.importMeta.sheetName}"` : ''}`
+      ? `${elig} eligible / ${total} total${restrNote}${state.importMeta?.sheetName ? ` — sheet "${state.importMeta.sheetName}"` : ''}`
       : '';
     refreshStartEnabled();
   }
@@ -33,6 +36,9 @@ export function initSetupView(state, { onStartLive }) {
       <div class="prize-row" data-pid="${p.id}">
         <input class="p-name" type="text" value="${escapeAttr(p.name)}" placeholder="Prize name" />
         <input class="p-qty" type="number" min="1" value="${p.quantity}" />
+        <label class="p-excl-restr" title="Entries flagged 'restricted' at import time are excluded from this prize">
+          <input type="checkbox" class="p-excl-restr-cb" ${p.excludeRestricted?'checked':''}> exclude restricted
+        </label>
         <button class="p-del" title="Remove">✕</button>
       </div>
     `).join('');
@@ -45,6 +51,10 @@ export function initSetupView(state, { onStartLive }) {
       row.querySelector('.p-qty').oninput = e => {
         const pr = state.prizes.find(x => x.id === pid);
         if (pr) { pr.quantity = Math.max(1, Number(e.target.value) || 1); debouncedSave(state); refreshStartEnabled(); }
+      };
+      row.querySelector('.p-excl-restr-cb').onchange = e => {
+        const pr = state.prizes.find(x => x.id === pid);
+        if (pr) { pr.excludeRestricted = e.target.checked; debouncedSave(state); }
       };
       row.querySelector('.p-del').onclick = () => {
         try { removePrize(state, pid); renderPrizes(); refreshStartEnabled(); debouncedSave(state); }

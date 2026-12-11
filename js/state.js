@@ -28,8 +28,11 @@ export function saveState(state) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
 }
 
-export function eligiblePool(state) {
-  return state.entries.filter(e => e.eligible && e.drawnFor === null);
+export function eligiblePool(state, prize = null) {
+  const excludeRestricted = !!(prize && prize.excludeRestricted);
+  return state.entries.filter(e =>
+    e.eligible && e.drawnFor === null && !(excludeRestricted && e.restricted)
+  );
 }
 
 export function drawnCountForPrize(state, prizeId) {
@@ -99,7 +102,7 @@ export function isEventComplete(state) {
 }
 
 export function addPrize(state, name, quantity) {
-  const prize = { id: randId('p'), name, quantity, retired: false };
+  const prize = { id: randId('p'), name, quantity, retired: false, excludeRestricted: false };
   state.prizes.push(prize);
   return prize;
 }

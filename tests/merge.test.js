@@ -27,6 +27,22 @@ describe('mergeEntries', () => {
     expect(byId.e5).toBeTruthy();
     expect(merged).toHaveLength(5);
   });
+
+  it('updates restricted from incoming while preserving drawnFor', () => {
+    const prev = [
+      { id: 'e1', name: 'A', fields: {}, eligible: true, restricted: false, drawnFor: 'p1' },
+      { id: 'e2', name: 'B', fields: {}, eligible: true, restricted: true,  drawnFor: null },
+    ];
+    const inc = [
+      { id: 'e1', name: 'A', fields: {}, eligible: true, restricted: true,  drawnFor: null },
+      { id: 'e2', name: 'B', fields: {}, eligible: true, restricted: false, drawnFor: null },
+    ];
+    const merged = mergeEntries(prev, inc);
+    const byId = Object.fromEntries(merged.map(e => [e.id, e]));
+    expect(byId.e1.restricted).toBe(true);
+    expect(byId.e1.drawnFor).toBe('p1'); // preserved!
+    expect(byId.e2.restricted).toBe(false);
+  });
 });
 
 describe('diffEntries', () => {

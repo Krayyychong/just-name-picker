@@ -6,7 +6,7 @@ export function mergeEntries(existing, incoming) {
   for (const inc of incoming) {
     const prev = existingById.get(inc.id);
     if (prev) {
-      merged.push({ ...prev, eligible: inc.eligible, name: inc.name, fields: inc.fields });
+      merged.push({ ...prev, eligible: inc.eligible, restricted: inc.restricted, name: inc.name, fields: inc.fields });
     } else {
       merged.push({ ...inc });
     }

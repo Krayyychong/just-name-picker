@@ -44,6 +44,20 @@ describe('eligiblePool', () => {
     const pool = eligiblePool(fx());
     expect(pool.map(e => e.id)).toEqual(['e1', 'e2']);
   });
+
+  it('excludes restricted entries when prize.excludeRestricted is true', () => {
+    const s = createEmptyState();
+    s.entries = [
+      { id: 'e1', name: 'A', fields: {}, eligible: true, restricted: false, drawnFor: null },
+      { id: 'e2', name: 'B', fields: {}, eligible: true, restricted: true,  drawnFor: null },
+      { id: 'e3', name: 'C', fields: {}, eligible: true, restricted: true,  drawnFor: null },
+    ];
+    const grand = { id: 'p1', name: 'Grand #1', quantity: 1, excludeRestricted: true };
+    const regular = { id: 'p2', name: 'Normal', quantity: 1, excludeRestricted: false };
+    expect(eligiblePool(s, grand).map(e => e.id)).toEqual(['e1']);
+    expect(eligiblePool(s, regular).map(e => e.id)).toEqual(['e1', 'e2', 'e3']);
+    expect(eligiblePool(s).map(e => e.id)).toEqual(['e1', 'e2', 'e3']);
+  });
 });
 
 describe('drawnCountForPrize / remainingForPrize', () => {
@@ -128,6 +142,7 @@ describe('addPrize', () => {
     expect(s.prizes).toHaveLength(1);
     expect(p.quantity).toBe(5);
     expect(p.retired).toBe(false);
+    expect(p.excludeRestricted).toBe(false);
   });
 });
 

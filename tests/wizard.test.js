@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  createWizard, setSheet, setEligibilityCol, setEligibleValues,
+  createWizard, setSheet, setEligibilityCol, setEligibleValues, setRestrictedValues,
   setNameCol, setStoredCols, setDisplayCols, buildEntries, buildImportMeta,
   isReadyToConfirm, DEFAULT_YES_VALUES,
 } from '../js/wizard.js';
@@ -80,6 +80,7 @@ describe('wizard flow', () => {
       sheetName: 'S',
       eligibilityCol: 'Check-in',
       eligibleValues: ['Yes'],
+      restrictedValues: [],
       nameCol: 'Name',
       storedCols: ['Dept'],
       displayCols: ['Dept'],
@@ -88,8 +89,53 @@ describe('wizard flow', () => {
     setSheet(w, 'S', { headers: HEADERS, rows: ROWS });
     expect(w.eligibilityCol).toBe('Check-in');
     expect(w.eligibleValues).toEqual(['Yes']);
+    expect(w.restrictedValues).toEqual([]);
     expect(w.nameCol).toBe('Name');
     expect(w.storedCols).toEqual(['Dept']);
     expect(w.displayCols).toEqual(['Dept']);
+  });
+
+  it('restricted values flag entries and are subset of eligible', () => {
+    const w = createWizard({ sheets: ['S'] });
+    setSheet(w, 'S', { headers: HEADERS, rows: [
+      { Name: 'A', Dept: 'R', 'Check-in': 'Yes',           Email: 'a@x' },
+      { Name: 'B', Dept: 'T', 'Check-in': 'Yes-restricted', Email: 'b@x' },
+      { Name: 'C', Dept: 'R', 'Check-in': 'No',            Email: 'c@x' },
+    ]});
+    setEligibilityCol(w, 'Check-in');
+    setEligibleValues(w, ['Yes', 'Yes-restricted']);
+    setRestrictedValues(w, ['Yes-restricted']);
+    setNameCol(w, 'Name');
+    setStoredCols(w, []);
+    setDisplayCols(w, []);
+
+    const { entries, eligibleCount, restrictedCount } = buildEntries(w);
+    expect(eligibleCount).toBe(2);
+    expect(restrictedCount).toBe(1);
+    expect(entries.find(e => e.name === 'A').restricted).toBe(false);
+    expect(entries.find(e => e.name === 'B').restricted).toBe(true);
+    expect(entries.find(e => e.name === 'C').restricted).toBe(false);
+
+    const meta = buildImportMeta(w);
+    expect(meta.restrictedValues).toEqual(['Yes-restricted']);
+  });
+
+  it('setRestrictedValues rejects values not in eligible', () => {
+    const w = createWizard({ sheets: ['S'] });
+    setSheet(w, 'S', { headers: HEADERS, rows: ROWS });
+    setEligibilityCol(w, 'Check-in');
+    setEligibleValues(w, ['Yes']);
+    expect(() => setRestrictedValues(w, ['Never'])).toThrow(/not in eligible/);
+  });
+
+  it('changing eligible values drops restricted values no longer eligible', () => {
+    const w = createWizard({ sheets: ['S'] });
+    setSheet(w, 'S', { headers: HEADERS, rows: ROWS });
+    setEligibilityCol(w, 'Check-in');
+    setEligibleValues(w, ['Yes', 'Y']);
+    setRestrictedValues(w, ['Y']);
+    expect(w.restrictedValues).toEqual(['Y']);
+    setEligibleValues(w, ['Yes']); // Y removed
+    expect(w.restrictedValues).toEqual([]);
   });
 });

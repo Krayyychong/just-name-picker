@@ -58,7 +58,10 @@ export function initLiveView(state, { onBackToSetup }) {
       sc.innerHTML = `<div class="idle-placeholder">Fully drawn</div>`;
       return;
     }
+    const poolSize = eligiblePool(state, prize).length;
+    const restrHint = prize.excludeRestricted ? ' <span class="pool-hint">(restricted excluded)</span>' : '';
     sc.innerHTML = `
+      <div class="pool-info">${poolSize} in pool${restrHint}</div>
       <div class="batch-picker" id="batch-picker"></div>
       <button id="draw-btn" class="btn-primary big">DRAW</button>
     `;
@@ -82,7 +85,7 @@ export function initLiveView(state, { onBackToSetup }) {
   }
 
   async function runDraw(prize, batchSize) {
-    const pool = eligiblePool(state);
+    const pool = eligiblePool(state, prize);
     if (pool.length < batchSize) return alert(`Only ${pool.length} eligible entries in the pool`);
     const shuffled = fisherYates(pool.slice());
     const winners = shuffled.slice(0, batchSize);
@@ -168,6 +171,9 @@ export function initLiveView(state, { onBackToSetup }) {
       return `<div class="manage-row" data-pid="${p.id}">
         <input class="mp-name" value="${escapeAttr(p.name)}">
         <input class="mp-qty" type="number" value="${p.quantity}" min="${Math.max(1, drawn)}">
+        <label class="mp-excl-restr" title="Entries flagged 'restricted' at import time are excluded from this prize">
+          <input type="checkbox" class="mp-excl-restr-cb" ${p.excludeRestricted?'checked':''}> exclude restricted
+        </label>
         <span class="mp-drawn">${drawn} drawn</span>
         ${drawn > 0 ? '<button class="mp-export" title="Export winners for this prize">📥</button>' : ''}
         ${p.retired ? '<span class="tag">retired</span>' :
@@ -188,6 +194,11 @@ export function initLiveView(state, { onBackToSetup }) {
           return;
         }
         prize.quantity = newQty; debouncedSave(state); renderPrizeDropdown();
+      };
+      row.querySelector('.mp-excl-restr-cb').onchange = e => {
+        prize.excludeRestricted = e.target.checked;
+        debouncedSave(state);
+        renderStage();
       };
       row.querySelector('.mp-export')?.addEventListener('click', () => {
         const csv = buildWinnersCsv(state, { prizeId: pid });

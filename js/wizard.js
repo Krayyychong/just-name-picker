@@ -13,6 +13,7 @@ export function createWizard({ sheets, mode = 'first', prior = null } = {}) {
     rows: [],
     eligibilityCol: null,
     eligibleValues: [],
+    restrictedValues: [],
     nameCol: null,
     storedCols: [],
     displayCols: [],
@@ -32,6 +33,7 @@ function applyPriorHints(w) {
   const p = w.prior;
   if (p.eligibilityCol && w.headers.includes(p.eligibilityCol)) w.eligibilityCol = p.eligibilityCol;
   if (p.eligibleValues) w.eligibleValues = p.eligibleValues.slice();
+  if (p.restrictedValues) w.restrictedValues = p.restrictedValues.slice();
   if (p.nameCol && w.headers.includes(p.nameCol)) w.nameCol = p.nameCol;
   if (p.storedCols) w.storedCols = p.storedCols.filter(c => w.headers.includes(c));
   if (p.displayCols) w.displayCols = p.displayCols.filter(c => w.storedCols.includes(c));
@@ -47,7 +49,15 @@ export function setEligibilityCol(w, col) {
 
 export function setEligibleValues(w, values) {
   w.eligibleValues = values.slice();
+  // Restricted must be a subset of eligible; drop anything no longer eligible.
+  w.restrictedValues = w.restrictedValues.filter(v => w.eligibleValues.includes(v));
   w.step = 'name-col';
+}
+
+export function setRestrictedValues(w, values) {
+  const invalid = values.find(v => !w.eligibleValues.includes(v));
+  if (invalid !== undefined) throw new Error(`Restricted value "${invalid}" is not in eligible values`);
+  w.restrictedValues = values.slice();
 }
 
 export function setNameCol(w, col) {
@@ -77,13 +87,16 @@ export function isReadyToConfirm(w) {
 
 export function buildEntries(w) {
   const eligibleSet = new Set(w.eligibleValues.map(v => String(v)));
+  const restrictedSet = new Set(w.restrictedValues.map(v => String(v)));
   const entries = [];
   let eligibleCount = 0;
+  let restrictedCount = 0;
   for (const row of w.rows) {
     const name = String(row[w.nameCol] ?? '').trim();
     if (!name) continue;
     const eligibleVal = String(row[w.eligibilityCol] ?? '').trim();
     const eligible = eligibleSet.has(eligibleVal);
+    const restricted = eligible && restrictedSet.has(eligibleVal);
     const fields = {};
     for (const c of w.storedCols) fields[c] = String(row[c] ?? '').trim();
     entries.push({
@@ -91,11 +104,13 @@ export function buildEntries(w) {
       name,
       fields,
       eligible,
+      restricted,
       drawnFor: null,
     });
     if (eligible) eligibleCount += 1;
+    if (restricted) restrictedCount += 1;
   }
-  return { entries, totalCount: entries.length, eligibleCount };
+  return { entries, totalCount: entries.length, eligibleCount, restrictedCount };
 }
 
 export function buildImportMeta(w) {
@@ -103,6 +118,7 @@ export function buildImportMeta(w) {
     sheetName: w.sheet,
     eligibilityCol: w.eligibilityCol,
     eligibleValues: w.eligibleValues.slice(),
+    restrictedValues: w.restrictedValues.slice(),
     nameCol: w.nameCol,
     displayCols: w.displayCols.slice(),
     storedCols: w.storedCols.slice(),

@@ -1,5 +1,5 @@
 import {
-  createWizard, setSheet, setEligibilityCol, setEligibleValues,
+  createWizard, setSheet, setEligibilityCol, setEligibleValues, setRestrictedValues,
   setNameCol, setStoredCols, setDisplayCols, buildEntries, buildImportMeta,
 } from './wizard.js';
 import { listSheets, parseSheet, enumerateColumnValues } from './xlsx-io.js';
@@ -98,14 +98,41 @@ export function openImportWizard(state, { mode = 'first', onDone, initialFile = 
     function renderEligibleValues() {
       const values = enumerateColumnValues(w.rows, w.eligibilityCol);
       card.innerHTML = `<h2>Step 3 — Which values mean "eligible"?</h2>
-        <p>Pick every value that should count as "checked in". Rows with other values are ineligible.</p>
-        ${values.map(v => `<label><input type="checkbox" value="${escapeAttr(v.value)}" ${w.eligibleValues.includes(v.value)?'checked':''}> <code>${escapeHtml(v.value || '(empty)')}</code> — ${v.count} rows</label>`).join('')}
+        <p>Pick every value that should count as "checked in". Tick <b>Restricted</b> for values that
+        should be excluded from prizes you flag as restricted (e.g. "Yes (Except for Grand Prize #1)").</p>
+        <table class="wiz-elig-table">
+          <tr><th>Value</th><th>Rows</th><th>Eligible</th><th>Restricted</th></tr>
+          ${values.map(v => {
+            const isElig = w.eligibleValues.includes(v.value);
+            const isRestr = w.restrictedValues.includes(v.value);
+            return `<tr data-val="${escapeAttr(v.value)}">
+              <td><code>${escapeHtml(v.value || '(empty)')}</code></td>
+              <td>${v.count}</td>
+              <td style="text-align:center"><input type="checkbox" class="wz-elig" value="${escapeAttr(v.value)}" ${isElig?'checked':''}></td>
+              <td style="text-align:center"><input type="checkbox" class="wz-restr" value="${escapeAttr(v.value)}" ${isRestr?'checked':''} ${isElig?'':'disabled'}></td>
+            </tr>`;
+          }).join('')}
+        </table>
         <div><button id="wiz-next" class="btn-primary">Next →</button>
         <button id="wiz-cancel" class="btn-ghost">Cancel</button></div>`;
+
+      // Keep restricted checkbox disabled unless the row's eligible is ticked.
+      card.querySelectorAll('.wz-elig').forEach(el => {
+        el.onchange = () => {
+          const row = el.closest('tr');
+          const restr = row.querySelector('.wz-restr');
+          if (!el.checked) { restr.checked = false; restr.disabled = true; }
+          else { restr.disabled = false; }
+        };
+      });
+
       card.querySelector('#wiz-next').onclick = () => {
-        const chosen = [...card.querySelectorAll('input[type=checkbox]:checked')].map(i => i.value);
-        if (chosen.length === 0) return alert('Pick at least one value');
-        setEligibleValues(w, chosen);
+        const chosenElig = [...card.querySelectorAll('.wz-elig:checked')].map(i => i.value);
+        if (chosenElig.length === 0) return alert('Pick at least one eligible value');
+        const chosenRestr = [...card.querySelectorAll('.wz-restr:checked')].map(i => i.value)
+          .filter(v => chosenElig.includes(v));
+        setEligibleValues(w, chosenElig);
+        setRestrictedValues(w, chosenRestr);
         renderStep();
       };
       card.querySelector('#wiz-cancel').onclick = close;
@@ -151,11 +178,12 @@ export function openImportWizard(state, { mode = 'first', onDone, initialFile = 
     }
 
     function renderReview() {
-      const { entries, totalCount, eligibleCount } = buildEntries(w);
+      const { entries, totalCount, eligibleCount, restrictedCount } = buildEntries(w);
       let diff = null;
       if (mode === 'reimport') diff = diffEntries(state.entries, entries);
+      const restrNote = restrictedCount > 0 ? ` (${restrictedCount} restricted)` : '';
       card.innerHTML = `<h2>Step 6 — Review</h2>
-        <p><b>${eligibleCount}</b> eligible of <b>${totalCount}</b> total from sheet "${escapeHtml(w.sheet)}".</p>
+        <p><b>${eligibleCount}</b> eligible of <b>${totalCount}</b> total from sheet "${escapeHtml(w.sheet)}"${restrNote}.</p>
         <p>Name column: <code>${escapeHtml(w.nameCol)}</code>. Display: ${w.displayCols.length ? w.displayCols.map(c=>`<code>${escapeHtml(c)}</code>`).join(', ') : '<i>none</i>'}.</p>
         ${diff ? `<p><b>Changes:</b> +${diff.newCount} new eligible, ${diff.lateCheckinCount} late check-ins, ${diff.disappearedCount} disappeared (kept as-is).</p>` : ''}
         <div><button id="wiz-confirm" class="btn-primary">${mode==='reimport'?'Confirm Merge':'Confirm Import'}</button>
